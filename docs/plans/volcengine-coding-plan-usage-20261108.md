@@ -1,10 +1,9 @@
-# 火山方舟 Coding Plan 用量显示：需求与纸面调研结论
+# 火山方舟 Coding Plan 用量显示：需求、调研与实机验证结论
 
-> 状态：需求定义 + 纸面调研结论，**尚未进入实现**。本文不含实现方案、数据模型终稿或 UI 设计。
-> 核对日期：2026-11-08。Cindy 源码基线：`feadb203dee25ff5ca7ca4051642a413a832c234`。
-> 本版补入鉴权模型与有条件的可行性结论，结论见 §6。
+> 状态：已完成纸面调研（2026-11-08）与实机只读验证（2026-11-30），**经评估决定暂缓开发、及时止损归档**（面向 Cindy 上游 PR 暂不推进），结论见 §6.1。本文不含实现代码或 UI 终稿。
+> 核对日期：2026-11-08（纸面基线），2026-11-30（实机只读验证与止损评估）。Cindy 源码基线：`feadb203dee25ff5ca7ca4051642a413a832c234`。
 > 文档所在分支：`feat/volcengine-coding-plan-usage`。
-> 接手者须知：本文的「已确认」与「待验证」分区必须分开读，不要把官方字段**定义**当成已跑通的**输出**。
+> 接手者须知：本文的「纸面定义」「实机已观测」与「仍待验证」分区必须分开读；后续重启前先核对 §6.1 触发条件是否已变化。
 
 目标是在 Cindy 中展示火山方舟 Coding Plan 的订阅用量。本阶段只回答「能不能读、能读到什么」，
 不预设读取通道、不预设展示位置、不锁定数据模型。
@@ -246,16 +245,15 @@ Coding Plan 后端只给 `percent`。因此：
 7. `arkcli` 已记录的用量调用面属控制面，需 SSO/STS；ARK API Key 不适用于这些接口（§3.4）；其他官方端点未知。
 8. Coding Plan 个人版 / 团队版的调用面分别为 `/open/GetCodingPlanUsage` / `/open/GetSeatInfoUsage`（§3.4）。
 
-### 5.2 仍需实机确认
+### 5.2 仍需实机确认（2026-11-30 状态更新）
 
-1. 当前账号实际返回哪几个 `periods`，三档是否总在。
+1. 当前账号实际返回哪几个 `periods`，三档是否总在 —— **已实机观测（见 §5.5）**：个人版返回 `session` / `weekly` / `monthly` 三档，未使用窗口缺省 `reset_at`。
 2. `GetCodingPlanUsage` 是否收录在公开 OpenAPI 目录：已核验 CLI 1.0.49 的 `ve.zh` 发布目录，未收录（§5.4）；该接口自身的公开 spec 与鉴权细节仍未取得，需其他官方渠道确认。
-3. `arkcli` 安装后的实际行为：postinstall 钩子、Skills 注入可否关闭（`ARKCLI_SKIP_SKILLS=1` /
-   `ARKCLI_SKIP_POSTINSTALL=1`）、包体积。
-4. 登录态存放位置与生命周期，以及 Cindy 能否在不接触用户凭证的前提下复用。
-5. 调用频率限制，以及未登录 / 无订阅 / 网络失败的实际返回。
-6. 火山是否提供可凭现有 ARK API Key 请求的**官方 Coding Plan 用量端点**：查询官方接口文档/契约，核验端点、鉴权、响应和账号/订阅归属；不得把 GLM 的存在当作火山已支持，也不以 arkcli 只选控制面接口推断其不存在。如无可核实端点，记录证据及仍未知的范围，不向不明 URL 发送 key。
-7. 若只能走控制面，SSO 登录在 Cindy 内的可行交互形态（系统浏览器 / 设备码 `--no-browser`）。
+3. `arkcli` 安装后的实际行为：包体积已确认（`1.0.73` darwin-x64 解压约 43.6 MB，§5.5）；postinstall 钩子与 Skills 注入开关未实测。
+4. 登录态存放位置与生命周期，以及 Cindy 能否在不接触用户凭证的前提下复用 —— **已实机观测（见 §5.5）**。
+5. 调用频率限制，以及未登录 / 无订阅 / 网络失败的实际返回 —— 未登录 / 网络失败 / 无团队席位已实机观测（§5.5）；频率限制未压测。
+6. 火山是否提供可凭现有 ARK API Key 请求的**官方 Coding Plan 用量端点**：查询官方接口文档/契约，核验端点、鉴权、响应和账号/订阅归属；不得把 GLM 的存在当作火山已支持，也不以 arkcli 只选控制面接口推断其不存在。如无可核实端点，记录证据及仍未知的范围，不向不明 URL 发送 key。**仍未证实存在此类端点。**
+7. 若只能走控制面，SSO 登录在 Cindy 内的可行交互形态（系统浏览器 / 设备码 `--no-browser`）—— 已确认 `1.0.73` 支持两段式 `--no-browser --code` 与浏览器 SSO，但授权 `scope` 为 `Console:All:All`（§5.5）。
 
 ### 5.3 API Key 通道追加纸面核验
 
@@ -303,41 +301,98 @@ SSO，选择用户指定的 `default` 项目，再经用户允许激活 `coding-
 不存在、不能替代接口本身的鉴权核验，也不能排除未收录的其他官方 API Key 通道。
 CLI 登录时的 SSO 要求只说明目录访问前置，不表示目录里所有接口均需 SSO。
 
+### 5.5 实机只读用量验证（2026-11-30，已脱敏）
+
+在隔离临时 `HOME` 中运行 npm 官方发布包 `@volcengine/ark-cli-darwin-x64@1.0.73`（SHA-512 与
+npm `dist.integrity` 一致，解压体积约 43.6 MB），全程未读取 Cindy 已保存 API Key，未创建或
+修改任何账号资源；验证完成后立即清理临时目录与登录态。
+
+实测 `arkcli usage plan --product coding-plan --format json` 脱敏输出结构如下：
+
+```json
+{
+  "viewer": {
+    "auth_method": "sso",
+    "is_root": true,
+    "user_id": "<user_id>",
+    "user_name": "<user_name>",
+    "account_id": "<account_id>",
+    "profile": "coding-plan_cn-beijing_personal",
+    "tenant": "volc",
+    "region": "cn-beijing",
+    "project_name": "default"
+  },
+  "items": [
+    {
+      "product": "coding-plan",
+      "edition": "personal",
+      "subscribed": true,
+      "periods": [
+        { "label": "session", "percent": 0 },
+        { "label": "weekly", "percent": 0, "reset_at": "<RFC3339+08:00>" },
+        { "label": "monthly", "percent": 0, "reset_at": "<RFC3339+08:00>" }
+      ],
+      "updated_at": 1700000000
+    }
+  ]
+}
+```
+
+实机观测到的 6 项关键工程事实（多处修正或补充了 §3 纸面文档）：
+
+1. **`updated_at` 实为 10 位秒级时间戳（Epoch seconds），而非官方文档所称毫秒（ms）**。若后续实现解析器，必须做秒/毫秒归一化，否则时间换算会错成 1970 年。
+2. **`session` 窗口未使用（`percent: 0`）时不返回 `reset_at`**。快照模型必须允许 `resetsAt: number | null`，UI 不能假设每个窗口都有重置时间。
+3. **单桶网络失败时退出码仍为 `0`，且 `subscribed: false` 与非空 `error` 并存**。离线执行 `--product coding-plan` 时，CLI 返回 exit `0` 并在 `items[0]` 同时给出 `subscribed: false` 与请求错误（目标地址为 `https://ark.cn-beijing.volcengineapi.com/?Action=GetCodingPlanUsage&Version=2024-01-01`）。解析逻辑必须**先判 `item.error`**，不能将网络失败误判为「未订阅」而清空已有缓存。
+4. **未配置 / 未登录 / 离线身份查询与本地存储布局**：
+   - 未配置时 `usage plan --product coding-plan --format json` 返回 exit `1`，JSON 为 `{"ok":false,"error":{"type":"error","message":"not configured, ..."}}`；
+   - 未登录时 `auth status --format json` 返回 exit `0`，JSON 为 `{"auth_method":"none","logged_in":false,...}`；
+   - 已登录后 `auth whoami --format json` 可**纯本地离线**返回身份摘要（`account_id` / `user_id` / `trn` / `is_root` / `auth_method` 及脱敏默认 Key），适合做换号指纹检测；
+   - 已登录后 `auth status --format json` 会联网校验（离线返回 exit `1` + `error.type = "network_unreachable"`），在线时包含 `control_plane_auth.sts_expires_at_ms` 与 `profiles_summary[].plan_tier`（`usage plan` 本身不返 `tier`）；
+   - 本地凭据落盘在 `~/.arkcli/{config.yaml,.env,identities/volc-<account_id>/{token.json,metadata.json,apikey.json,sts.json,user_id.json}}`，默认 `--credential-store` 为 `encrypted-file`（不访问系统 keyring）。
+5. **个人版与团队版探测差异**：无团队席位的个人账号显式传入 `--product coding-plan-team` 时返回 exit `0` + `subscribed: true` + `error: "no seat bound to caller..."`；不传 `--product` 的 `arkcli usage plan --format json` 会自动探测账号下已订阅产品，可兼容个人/团队版，但耗时明显高于单桶查询。
+6. **SSO 授权权限面与交互门槛**：浏览器 SSO（`arkcli auth login volc-sso`）使用 `client_id=trn:signin:::devtools/same-device` 与 **`scope=Console:All:All`**（火山引擎控制台全量权限，而非最小化的 Coding Plan 权限）；`1.0.73` 虽新增非 TTY 两段式 `--no-browser --code`，但首登交互向导仍会依次询问项目与套餐类型。
+
 ## 6. 验收结论
 
-**基于已知控制面接口，有条件可做；是否必须额外 SSO 尚未确定。**
+**基于已知控制面接口，技术上已证实可读出真实用量；但面向 Cindy 上游 PR 综合评估后，决定暂缓开发、及时止损（见 §6.1）。**
 
-| 通道 | 判定 |
-| --- | --- |
-| 现有 API Key 查询其他官方用量端点 | 未证实，先核实端点及身份归属 |
-| arkcli CLI 调用已知控制面接口 | 有条件可行，需有效 SSO/STS 登录态 |
-| Cindy 直连已知控制面 OpenAPI | 成本较高，已发布目录未收录所需接口 spec；已知控制面需 STS/V4 |
+| 通道 / 产品形态 | 判定 | 核心瓶颈 |
+| --- | --- | --- |
+| 现有 API Key 查询官方用量端点 | ❌ 未证实存在 | 纸面与实机均未找到可复用 ARK API Key 的官方配额接口；推理与配额仍属两套凭证 |
+| 复用本机已装 `arkcli`（纯 CLI 方案） | ⚠️ 体验门槛过高 | 纯 API Key 用户本来无需装 `arkcli`，为查用量被迫装 CLI 并终端登录，体验不达标 |
+| 按需托管 `arkcli` + 界面引导 SSO | ⚠️ 体验割裂且维护重 | 仍要求 API Key 用户做二次 SSO；需托管 ~43 MB 跨平台二进制并处理首登向导与单身份限制 |
+| 升级为「火山账号一键登录」替代 API Key 接入（纯 HTTP 或套 `arkcli`） | ❌ 权限面与契约风险过高 | SSO 需申请 `scope=Console:All:All` 全控制台权限；且依赖未收录公开目录的 `GetCodingPlanUsage` 与 CLI 专用 `client_id`，同时还要处理双平面 API Key 同步 |
 
-阻塞点按优先级：
+### 6.1 2026-11-30 止损结论与重启条件
 
-1. **继续核实 API Key 可调用的官方用量接口**（§5.2、§5.3）；纸面未找到，未证实前不宣称免授权，也不宣称必须 SSO。
-2. 若只剩控制面通道，明确额外授权与 Cindy key 的身份错配处理（§4.1）。
-3. CLI 已发布目录不收录 `GetCodingPlanUsage`（§5.4）；需其他官方渠道确认其接口契约，再评估控制面直连方案。
-4. 落地形态（内置 CLI / 用户自装等）需在方案阶段定，涉及打包、版本与登录交互。
+本需求的目标是**回馈 Cindy 上游主仓 PR**。在实机验证并对照 Cindy 核心产品原则与安全边界后，确认根因在于**火山方舟后端将模型推理（ARK API Key）与套餐配额（控制面 STS / V4 签名）拆分为两套凭证，且缺乏最小权限的 Coding Plan OAuth scope**：
 
-本阶段达成情况：
+- 若保留 API Key 接入，任何客户端方案都无法做到 GPT / Claude / Kimi / GLM 那样的“接入即自动显示用量”；
+- 若改为账号 SSO 接入，又必须承担 **`Console:All:All` 全控制台权限面**、非公开接口契约和双平面 Key 同步的长期安全与维护成本。
 
-1. 确认 `periods[]` 字段结构、周期 label、缺省字段语义与 `reset_at` 语义 —— **已达成**（§3）。
-2. 区分「官方定义已确认」与「真实输出已观测」 —— **已达成**（§5 分两级）。
-3. 给出可行性结论与阻塞点 —— **已达成**（本节）。
+因此**本分支止步于调研与实机验证归档，不进入主仓代码实现**。后续仅在满足以下任一条件时值得重启：
 
-**不构成验收**：拿到了真实 JSON。纸面调研无法取得真实输出，不得声称已跑通。
+1. **火山官方开放 API Key 可直查的 Coding Plan 配额 HTTP 端点**（可直接复用 Cindy `provider-account-usage.ts` 体系，对齐 Kimi / 智谱 GLM 体验）；
+2. **火山官方提供最小权限的 Coding Plan OAuth 接入契约**（不再要求 `Console:All:All` 与借用 CLI `client_id`）；
+3. 改由**可选的 Cindy 社区插件（`.cindy`）**形态承载跨厂商非标聚合看板，与 Core 安全边界隔离。
 
-## 7. 待定事项
+调研与实机验证阶段达成情况：
+
+1. 确认 `periods[]` 字段结构、周期 label、缺省字段语义与 `reset_at` 语义 —— **已达成**（§3、§5.5）。
+2. 区分「官方定义已确认」与「真实输出已观测」 —— **已达成**（§5.1–§5.5）。
+3. 拿到实机真实 JSON 并发现 `updated_at` 单位、空 `reset_at`、网络错误退出码与 `Console:All:All` scope 等关键约束 —— **已达成**（§5.5）。
+4. 给出面向 Cindy 上游 PR 的可行性与止损结论 —— **已达成**（本节）。
+
+## 7. 历史待定事项（已随 §6.1 暂缓）
 
 | 事项 | 状态 |
 | --- | --- |
-| 读取通道 | API Key 官方端点待核实；控制面两条候选通道待比较（§4.3） |
-| 数据模型（快照 schema 与窗口 id 命名） | 未定，倾向复用 §2.3 形态 |
-| 展示位置（设置页 / 新任务输入区 / 两处） | 未定 |
-| 端范围（Desktop / Mobile 跟随） | 未定 |
-| API Key 端点可用性、身份一致性；若走控制面则 SSO 授权形态（§4.1） | 未定，最高优先级 |
-| UI 文案与术语（「火山方舟 Coding Plan」需入 `i18n/GLOSSARY.md`） | 未定 |
+| 读取通道 | 已实机跑通 `arkcli`，但各路径均存在体验或安全硬伤，已暂缓（§6.1） |
+| 数据模型（快照 schema 与窗口 id 命名） | 已明确实机字段约束（§5.5），暂不落地代码 |
+| 展示位置（设置页 / 新任务输入区 / 两处） | 暂缓 |
+| 端范围（Desktop / Mobile 跟随） | 暂缓 |
+| API Key 端点可用性 / 最小权限 OAuth | 阻塞项，待火山官方能力演进后复核（§6.1） |
+| UI 文案与术语（「火山方舟 Coding Plan」入 `i18n/GLOSSARY.md`） | 暂缓 |
 
 ## 8. 相关正本
 
